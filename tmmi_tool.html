@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TMMi Assessment</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ac-purple:#A100FF;--ac-purple-dim:#7a00c0;--ac-purple-faint:#2a0050;
+  --bg:#0d0d1a;--bg2:#13132b;--bg3:#1a1a38;--bg4:#22224a;
+  --border:#2e2e5e;--border2:#3a3a6e;
+  --text:#e8e8f4;--text2:#a0a0c8;--text3:#6060a0;
+  --green:#00e5a0;--amber:#ffbb33;--red:#ff5555;
+  --radius:8px;--radius2:12px;
+}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.6;min-height:100vh}
+#app{max-width:900px;margin:0 auto;padding:16px 16px 80px}
+.progress-wrap{margin-bottom:28px}
+.progress-steps{display:flex}
+.step-dot{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.step-dot:not(:last-child)::after{content:'';position:absolute;top:12px;left:50%;width:100%;height:2px;background:var(--border);z-index:0}
+.step-dot.done::after{background:var(--ac-purple)}
+.step-dot .dot{width:24px;height:24px;border-radius:50%;background:var(--bg3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--text2);z-index:1;position:relative}
+.step-dot.active .dot{background:var(--ac-purple);border-color:var(--ac-purple);color:#fff}
+.step-dot.done .dot{background:var(--ac-purple-dim);border-color:var(--ac-purple-dim);color:#fff}
+.step-dot span{font-size:10px;color:var(--text3);text-align:center;max-width:80px}
+.step-dot.active span{color:var(--text2)}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;margin-bottom:20px}
+.card-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+.card-sub{font-size:12px;color:var(--text2);margin-bottom:18px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500}
+.field input,.field select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:9px 12px;font-size:13px;outline:none;transition:border .15s}
+.field input:focus,.field select:focus{border-color:var(--ac-purple)}
+.field select option{background:var(--bg3)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.likert-group{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.likert-group:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.likert-q{font-size:13px;color:var(--text);margin-bottom:5px;line-height:1.55;font-weight:500}
+.likert-q .pa-tag{font-size:10px;background:var(--ac-purple-faint);color:var(--ac-purple);border:1px solid var(--ac-purple-dim);border-radius:4px;padding:1px 6px;margin-right:6px;font-weight:600;white-space:nowrap}
+.q-guidance{font-size:11px;color:var(--text3);margin-bottom:10px;line-height:1.65;font-style:italic;padding-left:2px}
+.q-guidance strong{color:var(--text2);font-style:normal}
+.likert-btns{display:flex;gap:6px}
+.likert-btn{flex:1;padding:8px 4px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer;font-size:12px;text-align:center;transition:all .15s;font-weight:500}
+.likert-btn:hover{border-color:var(--ac-purple);color:var(--text)}
+.likert-btn.sel{background:var(--ac-purple);border-color:var(--ac-purple);color:#fff}
+.likert-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:4px}
+.level-block{margin-bottom:16px}
+.level-header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;user-select:none;transition:border .15s}
+.level-header:hover{border-color:var(--border2)}
+.level-header.open{border-color:var(--ac-purple);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.level-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:var(--ac-purple-faint);color:var(--ac-purple)}
+.level-title{flex:1;font-size:13px;font-weight:600}
+.level-score-preview{font-size:11px;color:var(--text2)}
+.level-chevron{font-size:10px;color:var(--text3);transition:transform .2s}
+.level-header.open .level-chevron{transform:rotate(180deg)}
+.level-body{background:var(--bg2);border:1px solid var(--ac-purple);border-top:none;border-bottom-left-radius:var(--radius);border-bottom-right-radius:var(--radius);padding:20px;display:none}
+.level-body.open{display:block}
+.level-context{font-size:11px;color:var(--text2);background:var(--bg3);border-radius:var(--radius);padding:10px 14px;margin-bottom:18px;line-height:1.65;border-left:3px solid var(--ac-purple)}
+.pill-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pill{padding:6px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--text2);cursor:pointer;font-size:12px;transition:all .15s}
+.pill:hover{border-color:var(--ac-purple);color:var(--text)}
+.pill.sel{background:var(--ac-purple-faint);border-color:var(--ac-purple);color:var(--ac-purple)}
+.btn{padding:10px 22px;border-radius:var(--radius);border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.btn-primary{background:var(--ac-purple);color:#fff}
+.btn-primary:hover{background:var(--ac-purple-dim)}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--ac-purple);color:var(--text)}
+.btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+#report{display:none}
+.r-header{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:28px;margin-bottom:20px}
+.r-header h2{font-size:22px;font-weight:700;color:var(--text);margin-bottom:4px}
+.r-header p{color:var(--text2);font-size:13px}
+.r-meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.r-meta-item{background:var(--bg3);border-radius:var(--radius);padding:8px 14px;font-size:12px}
+.r-meta-item span{color:var(--text3)}
+.r-meta-item strong{color:var(--text)}
+.level-pill-sm{display:inline-block;background:var(--ac-purple);color:#fff;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700;margin-left:8px}
+.section-h{font-size:16px;font-weight:600;color:var(--text);margin:28px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.section-h .tag{font-size:10px;background:var(--ac-purple-faint);color:var(--ac-purple);border:1px solid var(--ac-purple-dim);border-radius:4px;padding:2px 7px;margin-left:8px;vertical-align:middle}
+.radar-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:20px;margin-bottom:20px}
+.level-analysis-block{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);margin-bottom:12px;overflow:hidden}
+.la-header{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer}
+.la-score-bar{flex:1;height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.la-score-fill{height:100%;background:var(--ac-purple);border-radius:3px}
+.la-score-val{font-size:12px;font-weight:600;min-width:32px;text-align:right}
+.la-body{padding:0 18px 16px;font-size:12px;color:var(--text2);line-height:1.7}
+.la-row{display:flex;gap:8px;margin-bottom:6px}
+.la-label{font-weight:600;font-size:11px;min-width:64px;margin-top:2px}
+.la-label.str{color:var(--green)}
+.la-label.gap{color:var(--red)}
+.la-label.risk{color:var(--amber)}
+.fit-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px}
+.fit-table th{text-align:left;padding:8px 12px;background:var(--bg3);color:var(--text2);font-weight:600;border-bottom:1px solid var(--border)}
+.fit-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--text)}
+.fit-table tr:last-child td{border-bottom:none}
+.priority-badge{font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600}
+.ph{background:#3a0f0f;color:#ff8080}.pm{background:#3a2a00;color:#ffbb33}.pl{background:#0a2a1a;color:#00e5a0}
+.roadmap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.rm-col{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px}
+.rm-col h4{font-size:12px;font-weight:600;color:var(--ac-purple);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.rm-item{font-size:11px;color:var(--text2);padding:5px 0;border-bottom:1px solid var(--border);line-height:1.5}
+.rm-item:last-child{border-bottom:none}
+.rm-item strong{color:var(--text)}
+@media(max-width:600px){.roadmap-grid{grid-template-columns:1fr}}
+.flavor-row{display:flex;gap:8px;margin-bottom:6px;font-size:12px}
+.flavor-flag{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:3px 8px;color:var(--amber)}
+.flavor-label{color:var(--text2);align-self:center}
+.flavor-misalign{background:#3a2a00;border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--amber);margin-bottom:8px}
+.acn-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px}
+.acn-table th{text-align:left;padding:8px 12px;background:var(--bg3);color:var(--text2);font-weight:600;border-bottom:1px solid var(--border)}
+.acn-table td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:top}
+.acn-table tr:last-child td{border-bottom:none}
+.offer-type{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600;white-space:nowrap}
+.ot-adv{background:#1a003a;color:#d080ff}.ot-aug{background:#00264d;color:#66ccff}.ot-ms{background:#001a2a;color:#00e5a0}
+.export-bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:12px 0;display:flex;gap:10px;justify-content:flex-end;z-index:10}
+.narrative{background:var(--bg3);border-left:3px solid var(--ac-purple);border-radius:0 var(--radius) var(--radius) 0;padding:14px 16px;font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:20px;font-style:italic}
+.score-hero{display:flex;align-items:center;gap:20px;background:var(--bg3);border-radius:var(--radius2);padding:20px;margin-top:16px}
+.score-big{font-size:48px;font-weight:700;color:var(--ac-purple);line-height:1}
+.score-info h3{font-size:15px;font-weight:600;color:var(--text)}
+.score-info p{font-size:12px;color:var(--text2);margin-top:4px}
+#pdf-status{font-size:12px;color:var(--text2);align-self:center;display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="progress-wrap" id="progressWrap" style="margin-top:8px">
+    <div class="progress-steps" id="progressSteps"></div>
+  </div>
+  <div id="wizard"></div>
+  <div id="report"></div>
+</div>
+<script>
+const state={step:0,intake:{},flavor:{},assessment:{},acnFit:{}};
+const STEPS=['Intake','Setup','Assessment','Accenture Fit','Report'];
+
+const FLAVOR_Q=[
+  {id:'testModel',label:'How is testing currently organized?',opts:['Centralized CoE','Federated','Embedded in squads','Ad-hoc','Outsourced']},
+  {id:'qaOwner',label:'Who owns QA accountability?',opts:['Dedicated QA team','Dev-led','Business-led','Shared']},
+  {id:'delivery',label:'What delivery methodology is used?',opts:['Waterfall','Agile','SAFe','Hybrid','DevOps/Continuous']},
+  {id:'cadence',label:'What is the release cadence?',opts:['Monthly or less','Bi-weekly','Weekly','Daily/On-demand']},
+  {id:'tmTool',label:'What test management tool is in use?',opts:['JIRA+Zephyr','ALM/QC','Azure DevOps','qTest','None','Other']},
+  {id:'autoFramework',label:'What automation framework is used?',opts:['Selenium/WebDriver','Cypress','Playwright','UFT','None','Other']},
+  {id:'cicd',label:'Is there a CI/CD pipeline?',opts:['Yes, fully integrated','Yes, partial','No']},
+  {id:'resourceModel',label:'What is the current testing resourcing model?',opts:['Fully in-house','Blended','Fully outsourced','Mixed by stream']},
+  {id:'taasDesire',label:'Is there a desire to move toward managed testing or TaaS?',opts:['Yes','No','Under evaluation']},
+  {id:'envProv',label:'How are test environments provisioned?',opts:['On-demand cloud','Shared static','Manual','No formal process']},
+  {id:'dataManage',label:'How is test data managed?',opts:['Masked production data','Synthetic','Ad-hoc','No formal process']}
+];
+
+const LEVELS=[
+  {
+    id:'l1',name:'Level 1 – Initial',pa:'Initial Presence',
+    context:'Level 1 does not require formal processes — it simply asks whether any testing activity exists at all. A "1" here is not a failure; it is an honest starting point. The key question is: does anyone test anything, in any form, before software goes live?',
+    questions:[
+      {id:'q1_1',pa:'Initial',
+       text:'Is any form of testing performed before software is released to users — even informally?',
+       guidance:'This is the most fundamental question. Score 1 if software ships with zero testing — straight from development to production. Score 2 if someone occasionally checks the software manually but with no documented approach. Score 3 if testing happens consistently before releases, even if undocumented. Score 5 if there is a recognizable, repeatable testing routine even without formal process. Example of score 1: a developer deploys a fix directly to production without checking it. Example of score 3: a tester manually walks through key screens before each release using a mental checklist.'},
+      {id:'q1_2',pa:'Initial',
+       text:'When defects are found, are they recorded somewhere — even in a spreadsheet, email thread, or basic ticket?',
+       guidance:'Score 1 if defects are communicated verbally and immediately forgotten — nothing is written down. Score 2 if some defects are captured informally (e.g. email threads, sticky notes) but most are lost. Score 3 if defects are logged consistently in a shared location, even a simple spreadsheet. Score 5 if every defect is captured in a tool with enough detail for someone else to reproduce it. Example of score 3: the team uses a shared Excel sheet to track bugs, with columns for description, who found it, and whether it was fixed.'}
+    ]
+  },
+  {
+    id:'l2',name:'Level 2 – Managed',pa:'Test Policy & Strategy · Planning · Monitoring · Design & Execution · Environment',
+    context:'At Level 2, testing becomes repeatable and managed — meaning there is a plan, someone is following it, and deviations are noticed. The five Process Areas cover the fundamentals: policy, planning, monitoring progress, designing and running tests, and managing environments. A Level 2 organisation can tell you what they planned to test, how far they got, and what they found.',
+    questions:[
+      {id:'q2_1',pa:'Test Policy & Strategy',
+       text:'Does the organisation have a written test policy and a test strategy that sets out how testing works across all projects?',
+       guidance:'A test policy answers "why we test and what principles guide us." A test strategy answers "how we test — what types of testing, what tools, who is responsible." Score 1 if neither exists. Score 2 if a strategy document exists but is outdated or ignored. Score 3 if a strategy is in place and followed on most projects but not formally reviewed or updated. Score 5 if a current, board-approved test policy exists alongside a living test strategy that is referenced in every project kick-off. Example of score 5: a 2-page Test Policy signed by the IT Director, plus a 10-page Test Strategy referenced in every project initiation document, reviewed annually.'},
+      {id:'q2_2',pa:'Test Planning',
+       text:'Is a test plan produced for each project or release, covering scope, objectives, entry and exit criteria, effort estimates, and risks?',
+       guidance:'Score 1 if testing begins with no plan — testers just start when they are told to. Score 2 if a plan exists but is a copy-paste from the previous project and not tailored. Score 3 if plans are produced per project, reviewed by the test lead, and include scope and exit criteria but may lack risk or effort estimates. Score 5 if every project has a baselined test plan with clear scope, in/out scope items, entry/exit criteria, risk register, effort estimate, and is signed off before testing begins. Example of score 5: a JIRA-linked test plan with defined scope, entry criteria (e.g. "code freeze completed, test data loaded"), exit criteria (e.g. "zero Critical defects open, 95% test cases executed"), effort breakdown, and sign-off from the business.'},
+      {id:'q2_3',pa:'Test Monitoring & Control',
+       text:'Is test progress actively tracked against the plan, with deviations reported to stakeholders and corrective actions taken?',
+       guidance:'Score 1 if no one knows how testing is progressing until the delivery date arrives. Score 2 if a daily count of pass/fail is shared but no one acts on it. Score 3 if a weekly test status report is produced showing planned vs actual execution, open defect count, and blockers. Score 5 if a live dashboard shows execution progress, defect trends, and burn-down; deviations trigger a formal re-planning conversation. Example of score 3: a weekly email to the PM with "X of Y test cases run, Z defects open, 2 blocked by environment." Example of score 5: a real-time TestRail or Azure DevOps dashboard reviewed in a daily stand-up, with escalation if exit criteria are at risk.'},
+      {id:'q2_4',pa:'Test Design & Execution',
+       text:'Are test cases formally written, linked to requirements or user stories, and executed in a structured way with results recorded?',
+       guidance:'Score 1 if testers test from memory with no written test cases. Score 2 if some test cases exist but are high-level bullet points with no traceability to requirements. Score 3 if test cases are written per requirement, reviewed before execution, and results (pass/fail/blocked) are recorded against each case. Score 5 if test cases use a formal technique (e.g. equivalence partitioning, boundary value analysis), are linked to requirements in a traceability matrix, reviewed, baselined, and execution results are signed off. Example of score 3: Zephyr test cases linked to JIRA stories, each with steps and expected results, executed and marked pass/fail. Example of score 5: a Requirements Traceability Matrix showing 100% requirement coverage, with test cases written using boundary value analysis and reviewed by a peer before execution.'},
+      {id:'q2_5',pa:'Test Environment Management',
+       text:'Are test environments formally planned, provisioned ahead of time, and tracked — with environment readiness treated as an entry criterion for testing?',
+       guidance:'Score 1 if testers share the development environment, environment issues are constant, and no one owns the environment. Score 2 if a test environment exists but it is shared, unstable, and not refreshed between test cycles. Score 3 if a dedicated test environment is provisioned per release, with a named owner, and environment readiness is checked before testing begins. Score 5 if environments are provisioned on-demand (e.g. via IaC/cloud), configuration is version-controlled, and environment health is monitored during test execution. Example of score 3: a shared SIT environment refreshed at the start of each sprint, with a Confluence page tracking its configuration and owner. Example of score 5: Terraform scripts spin up a dedicated environment per test cycle, seeded with synthetic data, torn down post-execution.'}
+    ]
+  },
+  {
+    id:'l3',name:'Level 3 – Defined',pa:'Test Organisation · Training · Lifecycle Integration · Non-Functional · Peer Reviews',
+    context:'Level 3 is about moving from project-by-project discipline to organisation-wide standardisation. Processes are no longer owned by individuals — they are documented, shared, and consistent across all teams. A Level 3 organisation has a real QA function, invests in its people, integrates testing across the entire SDLC, and tests more than just functional behaviour.',
+    questions:[
+      {id:'q3_1',pa:'Test Organisation',
+       text:'Is there a formally established QA organisation or Test Centre of Excellence, with defined roles, reporting lines, and governance?',
+       guidance:'Score 1 if "QA" is just whoever is free at the time. Score 2 if there are dedicated testers but no formal structure, career path, or head of QA. Score 3 if a QA team exists with a Test Manager or QA Lead, defined roles (e.g. test analyst, automation engineer), and a reporting line into IT leadership. Score 5 if a Test CoE exists with a formal charter, governance board, defined service catalogue, community of practice, and measurable KPIs. Example of score 3: a team of 8 testers led by a QA Manager who reports to the IT Director, with role descriptions for each grade. Example of score 5: a Test CoE with a published operating model, quarterly steering reviews, a tooling guild, and an internal consulting function that onboards new projects.'},
+      {id:'q3_2',pa:'Test Training Programme',
+       text:'Is there a structured training and development programme for QA staff, with training needs assessed, planned, and tracked?',
+       guidance:'Score 1 if QA staff receive no formal training — they learn on the job by trial and error. Score 2 if training happens occasionally when someone asks for it, with no programme or budget. Score 3 if a training plan exists per QA role, training needs are assessed in annual reviews, and a budget is allocated. Score 5 if a learning path exists for each QA role (junior → senior → lead), linked to certifications (ISTQB, TMMi), with individual training plans, completion tracking, and a mentoring programme. Example of score 3: all test analysts are expected to hold ISTQB Foundation within 12 months, and a training budget of $X per person per year is allocated. Example of score 5: a QA Academy with structured onboarding, role-based learning paths in an LMS, ISTQB Foundation and Agile Tester certifications required, monthly lunch-and-learn sessions.'},
+      {id:'q3_3',pa:'Test Lifecycle & Integration',
+       text:'Is testing formally integrated across the entire SDLC — with QA involved from requirements through to deployment, not just in a UAT phase at the end?',
+       guidance:'Score 1 if QA is handed a build to test two weeks before go-live. Score 2 if QA is involved from SIT onwards but not in requirements or design. Score 3 if QA participates in requirements reviews, sprint planning, and provides input to design, as well as executing tests. Score 5 if QA is embedded from day one — attending discovery workshops, authoring acceptance criteria, building test cases from user stories in sprint planning, running automated regression in CI, and signing off each release. Example of score 3: a QA Lead attends the sprint planning ceremony and refines user stories with the team before development begins. Example of score 5: QA co-authors acceptance criteria using BDD (Gherkin format), automates them in Cypress, runs them in the CI pipeline on every pull request, and gates merges on test pass.'},
+      {id:'q3_4',pa:'Non-Functional Testing',
+       text:'Are non-functional tests — covering performance, security, reliability, and accessibility — formally planned, scripted, and executed as part of standard delivery (not only triggered by incidents)?',
+       guidance:'Score 1 if the only time performance is tested is after a production slowdown. Score 2 if performance tests exist but are run ad-hoc by one specialist, with no defined SLAs or regular cadence. Score 3 if NFT types (performance, security, accessibility) are defined in the test strategy, planned per release with named owners, and results are reviewed. Score 5 if NFT is embedded in CI/CD — performance baselines are defined (e.g. p95 < 2s under 500 concurrent users), automated security scans run on every build, accessibility is checked against WCAG 2.1 AA, and NFT results gate release approval. Example of score 3: JMeter scripts run before each major release against defined thresholds, with a performance test report reviewed by the architecture team. Example of score 5: k6 performance tests run in the pipeline on every merge to main; OWASP ZAP scans run nightly; Axe accessibility checks run in the UI test suite; all results published to a dashboard.'},
+      {id:'q3_5',pa:'Peer Reviews',
+       text:'Are test artifacts — including test plans, test cases, and test strategies — formally reviewed by peers before use, with review outcomes recorded?',
+       guidance:'Score 1 if test documents are written by one person and used immediately with no review. Score 2 if a senior tester occasionally looks over test cases but no formal review is scheduled or recorded. Score 3 if test plans and key test cases are reviewed by a peer before execution, comments are captured, and the author updates the document accordingly. Score 5 if a formal review checklist exists, all test artifacts (plans, cases, strategies, automation code) go through a structured peer review with tracked comments, resolution, and sign-off before use. Example of score 3: test cases are reviewed in a 30-minute walkthrough with the BA and test lead before a sprint begins; review comments captured in JIRA. Example of score 5: a review gate in the test workflow requires two reviewers to approve a test plan in Azure DevOps before the plan is baselined; checklist covers coverage, clarity, traceability, and exit criteria.'}
+    ]
+  },
+  {
+    id:'l4',name:'Level 4 – Measured',pa:'Test Measurement · Software Quality Evaluation · Advanced Peer Reviews',
+    context:'Level 4 organisations do not just report numbers — they use data to make decisions, predict outcomes, and evaluate quality objectively. Testing is no longer just "did we find bugs?" but "what does our data tell us about product quality and testing effectiveness?" Measurement is formal, baselined, and acted upon.',
+    questions:[
+      {id:'q4_1',pa:'Test Measurement',
+       text:'Are testing KPIs formally defined, baselined, and reviewed by leadership on a regular cadence — and are they used to make decisions, not just to report status?',
+       guidance:'Score 1 if the only metric reported is "how many tests passed." Score 2 if metrics are produced but sit in a spreadsheet nobody reads. Score 3 if a defined set of KPIs (e.g. defect detection efficiency, test coverage, automation rate) is reported to leadership monthly and trends are discussed. Score 5 if KPIs are baselined at project start, tracked against targets, reviewed in a governance forum, and deviations trigger formal corrective action with root cause analysis. Example KPIs: Defect Detection Efficiency (DDE) = defects found in testing / total defects found; Test Coverage % = test cases / requirements; Automation ROI; Escaped Defect Rate. Example of score 5: a monthly Quality Steering meeting reviews a dashboard of 8 KPIs, each with a RAG status; any KPI in Red triggers a 48-hour action plan.'},
+      {id:'q4_2',pa:'Test Measurement',
+       text:'Is test effectiveness formally measured — tracking whether testing is actually finding the defects that matter, and whether the right things are being tested?',
+       guidance:'Score 1 if no one knows how effective testing is — defects are just found or not found. Score 2 if pass/fail rates are tracked but there is no analysis of what was missed. Score 3 if Defect Detection Efficiency (DDE) is calculated per release and escape rates are tracked. Score 5 if DDE, escaped defect rates, defect severity distribution, test case effectiveness (% of test cases that ever found a defect), and risk coverage are all tracked and benchmarked over time. Example of score 3: after each release, the team counts production defects vs total defects to calculate DDE; results shared in a sprint retrospective. Example of score 5: a quality dashboard shows DDE trending over 12 months, with drill-down by application area and defect severity, compared against an industry benchmark of 85%+.'},
+      {id:'q4_3',pa:'Software Quality Evaluation',
+       text:'Is there a formal process to evaluate product quality against defined criteria before release — with quality gates that can stop a release if criteria are not met?',
+       guidance:'Score 1 if the release decision is made by the PM based on gut feel and schedule pressure. Score 2 if exit criteria exist on paper but are routinely waived. Score 3 if exit criteria (e.g. zero Critical defects, 90% tests passed, performance within SLA) are defined and used as the basis for a Go/No-Go decision. Score 5 if a formal Software Quality Evaluation is conducted before every release, using a defined quality model (e.g. ISO 25010 characteristics), with a Quality Scorecard reviewed and signed off by QA Lead, BA, and Product Owner. Example of score 3: the release review meeting has a standing agenda item: "exit criteria met?" with a checklist covering defect counts, coverage, and NFT results. Example of score 5: a Quality Scorecard rates 8 quality characteristics (functionality, performance, security, usability, reliability, maintainability, compatibility, accessibility) with a Red/Amber/Green status, and a release is only approved if no Red items remain.'},
+      {id:'q4_4',pa:'Advanced Peer Reviews',
+       text:'Are formal, structured inspection techniques — such as Fagan inspections or metrics-driven reviews — applied to test artifacts, with defect density and review effectiveness tracked?',
+       guidance:'Score 1 if reviews are informal chats at best. Score 2 if a checklist is used in reviews but outcomes are not measured. Score 3 if structured walkthroughs are conducted with a defined checklist, roles assigned (moderator, author, reviewers), and defects logged. Score 5 if formal inspections are conducted, defect density per review is measured, review effectiveness is tracked (e.g. defects found per hour of review), and the results feed into process improvement. Example of score 3: a weekly test case review meeting with a moderator, checklist of 15 quality criteria, and defects logged in JIRA with a "review-defect" label. Example of score 5: monthly Fagan inspections of critical test suites; defect density (defects per page) tracked over 6 months; review ROI calculated and presented at QA steering.'}
+    ]
+  },
+  {
+    id:'l5',name:'Level 5 – Optimising',pa:'Defect Prevention · Test Process Optimisation · Quality Control',
+    context:'Level 5 organisations are not just measuring quality — they are engineering it. Problems are prevented before they occur, processes are continuously improved using data, and statistical techniques are used to predict and control quality outcomes. Reaching Level 5 is rare and represents a world-class testing capability.',
+    questions:[
+      {id:'q5_1',pa:'Defect Prevention',
+       text:'Are root cause analysis and causal analysis techniques systematically applied to prevent defect types from recurring — not just fixing individual bugs?',
+       guidance:'Score 1 if every bug is fixed in isolation with no analysis of why it happened. Score 2 if retrospectives happen but defect root causes are discussed informally and not acted upon. Score 3 if a root cause analysis (RCA) is performed for all Critical and High defects, with preventive actions tracked to completion. Score 5 if defect causal analysis is a formal process — defects are categorised by root cause (requirements ambiguity, code complexity, environment instability, etc.), patterns are identified across releases, and preventive actions are built into process standards. Example of score 3: after each release, the QA Lead produces a top-5 defect causes report; actions are assigned and tracked in a JIRA epic. Example of score 5: a Defect Prevention Board meets monthly; defects are tagged by cause category using a taxonomy; Ishikawa (fishbone) diagrams are used for Critical defects; preventive actions are logged in a central register and effectiveness is measured at the next release.'},
+      {id:'q5_2',pa:'Test Process Optimisation',
+       text:'Is the test process continuously improved using data, retrospectives, and experimentation — with improvement actions tracked and their impact measured?',
+       guidance:'Score 1 if testing is done the same way it has always been done, regardless of what the data says. Score 2 if retrospectives happen but improvement actions are rarely followed up. Score 3 if a quarterly test process review is held, using KPI trend data to identify improvement areas, with a backlog of improvement actions that are prioritised and tracked. Score 5 if the QA organisation runs structured improvement experiments (e.g. piloting a new automation approach in one team before scaling), measures the impact, and uses a formal improvement framework (e.g. TMMi roadmap, Kaizen). Example of score 3: a quarterly QA retrospective reviews KPI trends, identifies the top 3 improvement themes, and assigns owners. Example of score 5: a Test Improvement Backlog is maintained and reviewed monthly; each initiative has a hypothesis, a success metric, and a time-boxed pilot; results are shared across the CoE.'},
+      {id:'q5_3',pa:'Quality Control',
+       text:'Are statistical process control or predictive quality modelling techniques used to forecast quality outcomes and identify process instability before it causes problems?',
+       guidance:'Score 1 if quality outcomes are a surprise at the end of every release. Score 2 if historical defect data is available but not used to predict future quality. Score 3 if defect arrival rate and test progress trends are used to forecast whether exit criteria will be met, with forecasts shared in status reports. Score 5 if statistical control charts (e.g. control charts for defect density) are used to detect process instability; predictive models forecast escaped defect rates based on leading indicators; quality risk is quantified and communicated in financial terms. Example of score 3: the QA Lead uses a simple burn-up chart to project whether test execution will complete on time, adjusted for defect rate. Example of score 5: a regression model predicts escaped defect rates based on code churn, test coverage, and DDE; control charts flag when defect arrival rate is outside 2 standard deviations; alerts trigger a process review.'},
+      {id:'q5_4',pa:'Test Process Optimisation',
+       text:'Is test automation coverage actively optimised — with data used to decide what to automate, what to retire, and where automation is delivering the most return?',
+       guidance:'Score 1 if automation exists but nobody knows what it covers or whether it is still valid. Score 2 if automation coverage is tracked as a percentage but no analysis is done on its value or maintenance cost. Score 3 if automation ROI is calculated (time saved vs maintenance cost), flaky tests are identified and fixed regularly, and coverage is reviewed quarterly against risk areas. Score 5 if an Automation Health Dashboard tracks coverage, flakiness rate, execution time trends, and ROI per test suite; AI-assisted test selection prioritises which tests to run based on code changes; automation coverage decisions are driven by risk-based analysis. Example of score 3: a monthly automation review identifies tests with a >10% flakiness rate for remediation, and calculates hours saved by automation vs hours spent maintaining it. Example of score 5: a Test Impact Analysis tool (e.g. Launchable) selects the optimal subset of automated tests to run per pull request based on ML models trained on historical failure data.'}
+    ]
+  }
+];
+
+const ACN_FIT=[
+  {id:'aiTools',label:'Is there appetite to adopt AI-powered testing tools?',opts:['Yes','Exploring','No']},
+  {id:'autoScale',label:'Is test automation scaling a current priority?',opts:['Yes','No','Planned']},
+  {id:'coeDesire',label:'Is there a desire to establish or improve a Test CoE?',opts:['Yes','No','Already exists']},
+  {id:'compliance',label:'Are regulatory or compliance-driven testing needs present?',opts:['Yes','No']},
+  {id:'taasCloud',label:'Is there interest in cloud-based test execution or TaaS?',opts:['Yes','No','Under evaluation']},
+  {id:'perfGap',label:'Is performance engineering a current gap?',opts:['Yes','No','Partially addressed']}
+];
+
+function renderProgress(){
+  document.getElementById('progressSteps').innerHTML=STEPS.map((s,i)=>`
+    <div class="step-dot ${i<state.step?'done':''} ${i===state.step?'active':''}">
+      <div class="dot">${i<state.step?'✓':(i+1)}</div>
+      <span>${s}</span>
+    </div>`).join('');
+}
+
+function renderIntake(){
+  document.getElementById('wizard').innerHTML=`
+  <div class="card">
+    <div class="card-title">Client &amp; Engagement Context</div>
+    <div class="card-sub">Provide engagement details before beginning the assessment.</div>
+    <div class="grid2">
+      <div class="field"><label>Client / Organization Name</label><input id="f_client" placeholder="e.g. NLT Singapore"/></div>
+      <div class="field"><label>Industry Vertical</label>
+        <select id="f_industry"><option value="">Select…</option>${['Telco','Banking','Insurance','Retail','Government','Healthcare','Other'].map(v=>`<option>${v}</option>`).join('')}</select></div>
+      <div class="field"><label>Assessment Date</label><input type="date" id="f_date" value="${new Date().toISOString().slice(0,10)}"/></div>
+      <div class="field"><label>Assessor Name</label><input id="f_assessor" placeholder="Your name"/></div>
+    </div>
+    <div class="field"><label>Engagement Type</label>
+      <select id="f_engType"><option value="">Select…</option>${['Pre-sales','Active Engagement','Health Check','Independent Assessment'].map(v=>`<option>${v}</option>`).join('')}</select></div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="submitIntake()">Next: Setup →</button></div>
+  </div>`;
+}
+
+function submitIntake(){
+  const v={
+    client:document.getElementById('f_client').value.trim(),
+    industry:document.getElementById('f_industry').value,
+    date:document.getElementById('f_date').value,
+    assessor:document.getElementById('f_assessor').value.trim(),
+    engType:document.getElementById('f_engType').value
+  };
+  if(!v.client||!v.industry||!v.assessor||!v.engType){alert('Please fill in all fields.');return;}
+  state.intake=v;state.step=1;renderProgress();renderFlavor();
+}
+
+function renderFlavor(){
+  document.getElementById('wizard').innerHTML=`
+  <div class="card">
+    <div class="card-title">Testing Operating Model – Setup Questions</div>
+    <div class="card-sub">These context questions shape scoring interpretation and recommendations.</div>
+    ${FLAVOR_Q.map(q=>`
+      <div class="field"><label>${q.label}</label>
+        <div class="pill-group">${q.opts.map(o=>`<div class="pill ${state.flavor[q.id]===o?'sel':''}" onclick="selFlavor('${q.id}','${o}',this)">${o}</div>`).join('')}</div>
+      </div>`).join('')}
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="state.step=0;renderProgress();renderIntake()">← Back</button>
+      <button class="btn btn-primary" onclick="submitFlavor()">Next: Assessment →</button>
+    </div>
+  </div>`;
+}
+
+function selFlavor(id,val,el){
+  state.flavor[id]=val;
+  el.closest('.pill-group').querySelectorAll('.pill').forEach(p=>p.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function submitFlavor(){
+  const missing=FLAVOR_Q.filter(q=>!state.flavor[q.id]);
+  if(missing.length){alert(`Please answer: ${missing[0].label}`);return;}
+  state.step=2;renderProgress();renderAssessment();
+}
+
+function renderAssessment(){
+  document.getElementById('wizard').innerHTML=`
+  <div class="card">
+    <div class="card-title">TMMi Maturity Assessment</div>
+    <div class="card-sub">Rate each practice area 1–5. Read the guidance note under each question before scoring. Click a level header to expand or collapse it.</div>
+    ${LEVELS.map((lv,li)=>`
+      <div class="level-block">
+        <div class="level-header ${li===0?'open':''}" id="lh_${lv.id}" onclick="toggleLevel('${lv.id}')">
+          <span class="level-badge">L${li+1}</span>
+          <span class="level-title">${lv.name}</span>
+          <span class="level-score-preview" id="lsp_${lv.id}">–</span>
+          <span class="level-chevron">▼</span>
+        </div>
+        <div class="level-body ${li===0?'open':''}" id="lb_${lv.id}">
+          <div class="level-context">${lv.context}</div>
+          ${lv.questions.map(q=>`
+            <div class="likert-group">
+              <div class="likert-q"><span class="pa-tag">${q.pa}</span>${q.text}</div>
+              <div class="q-guidance">${q.guidance}</div>
+              <div class="likert-btns">
+                ${[1,2,3,4,5].map(v=>`<div class="likert-btn ${state.assessment[q.id]===v?'sel':''}" onclick="selLikert('${q.id}',${v},this)">${v}</div>`).join('')}
+              </div>
+              <div class="likert-labels"><span>Not practiced</span><span>Fully optimized</span></div>
+            </div>`).join('')}
+        </div>
+      </div>`).join('')}
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="state.step=1;renderProgress();renderFlavor()">← Back</button>
+      <button class="btn btn-primary" onclick="submitAssessment()">Next: Accenture Fit →</button>
+    </div>
+  </div>`;
+}
+
+function toggleLevel(id){
+  document.getElementById('lh_'+id).classList.toggle('open');
+  document.getElementById('lb_'+id).classList.toggle('open');
+}
+
+function selLikert(qid,val,el){
+  state.assessment[qid]=val;
+  el.closest('.likert-btns').querySelectorAll('.likert-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+  LEVELS.forEach(lv=>{
+    const sc=lv.questions.map(q=>state.assessment[q.id]).filter(v=>v!=null);
+    if(sc.length){const e=document.getElementById('lsp_'+lv.id);if(e)e.textContent='Avg: '+(sc.reduce((a,b)=>a+b,0)/sc.length).toFixed(1);}
+  });
+}
+
+function submitAssessment(){
+  const allQs=LEVELS.flatMap(lv=>lv.questions);
+  const missing=allQs.filter(q=>state.assessment[q.id]==null);
+  if(missing.length){
+    alert(`Please rate all questions. ${missing.length} remaining.`);
+    const fl=LEVELS.find(lv=>lv.questions.some(q=>state.assessment[q.id]==null));
+    if(fl){document.getElementById('lh_'+fl.id).classList.add('open');document.getElementById('lb_'+fl.id).classList.add('open');}
+    return;
+  }
+  state.step=3;renderProgress();renderAcnFit();
+}
+
+function renderAcnFit(){
+  document.getElementById('wizard').innerHTML=`
+  <div class="card">
+    <div class="card-title">Accenture Capability Fit</div>
+    <div class="card-sub">These questions qualify where Accenture can add the most value.</div>
+    ${ACN_FIT.map(q=>`
+      <div class="field"><label>${q.label}</label>
+        <div class="pill-group">${q.opts.map(o=>`<div class="pill ${state.acnFit[q.id]===o?'sel':''}" onclick="selAcnFit('${q.id}','${o}',this)">${o}</div>`).join('')}</div>
+      </div>`).join('')}
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="state.step=2;renderProgress();renderAssessment()">← Back</button>
+      <button class="btn btn-primary" onclick="generateReport()">Generate Report →</button>
+    </div>
+  </div>`;
+}
+
+function selAcnFit(id,val,el){
+  state.acnFit[id]=val;
+  el.closest('.pill-group').querySelectorAll('.pill').forEach(p=>p.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function calcScores(){
+  const ls={};
+  LEVELS.forEach(lv=>{
+    const v=lv.questions.map(q=>state.assessment[q.id]);
+    ls[lv.id]=parseFloat((v.reduce((a,b)=>a+b,0)/v.length).toFixed(2));
+  });
+  const overall=parseFloat((Object.values(ls).reduce((a,b)=>a+b,0)/LEVELS.length).toFixed(2));
+  let derived;
+  if(overall>=4.5) derived='5.0';
+  else if(overall>=4.0) derived=(4+Math.round((overall-4)*10)/10).toFixed(1);
+  else if(overall>=3.0) derived=(3+Math.round((overall-3)*10)/10).toFixed(1);
+  else if(overall>=2.0) derived=(2+Math.round((overall-2)*10)/10).toFixed(1);
+  else derived=(1+Math.round((overall-1)*10)/10).toFixed(1);
+  const target=Math.min(5,parseFloat(derived)+1.5).toFixed(1);
+  const allQ=LEVELS.flatMap(lv=>lv.questions.map(q=>({text:q.text,pa:q.pa,level:lv.name,score:state.assessment[q.id]})));
+  const sorted=[...allQ].sort((a,b)=>b.score-a.score);
+  return{lvlScores:ls,overall,derived,target,top3:sorted.slice(0,3),gaps3:sorted.slice(-3).reverse()};
+}
+
+function buildNarrative(scores){
+  const{derived,overall,target}=scores;
+  const lvl=parseFloat(derived);
+  const client=state.intake.client||'The organisation';
+  let pos='';
+  if(lvl<2) pos=`${client} is at a nascent testing maturity — testing exists in some form, but it is largely hero-dependent, undocumented, and inconsistent across teams.`;
+  else if(lvl<3) pos=`${client} has established foundational testing practices with basic governance in place, though consistency, documentation discipline, and formal process ownership remain significant improvement areas.`;
+  else if(lvl<4) pos=`${client} demonstrates a well-defined testing organisation with structured, repeatable processes — but the shift to data-driven, measurement-led quality management has not yet been fully realised.`;
+  else if(lvl<5) pos=`${client} operates at an advanced maturity level, with robust measurement frameworks, formal quality gates, and quantitative management embedded across delivery programmes.`;
+  else pos=`${client} represents a world-class testing organisation — fully optimised, data-driven, and continuously improving through statistical quality control and systematic defect prevention.`;
+  return `${pos} Operating within a ${state.intake.industry} context on a ${state.flavor.delivery} delivery model with a ${state.flavor.testModel} testing structure, the organisation's overall TMMi score of ${overall.toFixed(1)} positions it at Level ${derived}. A target aspiration of Level ${target} is both realistic and impactful — and represents the transformation horizon that Accenture can partner to realise through tailored advisory, augmentation, and managed testing engagements.`;
+}
+
+function buildMisalignments(){
+  const f=state.flavor,flags=[];
+  if((f.delivery==='Agile'||f.delivery==='SAFe'||f.delivery==='DevOps/Continuous')&&f.cicd==='No')
+    flags.push('Agile/DevOps delivery declared but no CI/CD pipeline in place — quality gates cannot be automated, creating a bottleneck on every release.');
+  if(f.cadence==='Daily/On-demand'&&f.autoFramework==='None')
+    flags.push('Daily release cadence with no automation framework — manual regression at this frequency is unsustainable and will result in quality shortcuts.');
+  if(f.testModel==='Ad-hoc'&&f.cicd!=='No')
+    flags.push('CI/CD pipeline exists but testing is ad-hoc — pipeline quality gates are likely absent or ineffective, making the pipeline a deployment accelerator rather than a quality gate.');
+  if(f.tmTool==='None')
+    flags.push('No test management tooling in place — test traceability, coverage visibility, and audit evidence will be absent, creating compliance and governance risk.');
+  if(f.envProv==='No formal process'&&f.cadence!=='Monthly or less')
+    flags.push('Frequent releases with no formal environment provisioning — environment instability is likely the single biggest blocker to testing velocity.');
+  if(f.dataManage==='No formal process'&&(f.delivery==='Agile'||f.delivery==='SAFe'))
+    flags.push('Agile delivery with no formal test data management — sprint testing will be blocked or compromised by data availability issues at high frequency.');
+  return flags;
+}
+
+const PA_CURRENT={
+  'Test Policy & Strategy':'No documented test policy or strategy exists; testing approach varies by project and individual.',
+  'Test Planning':'Test plans are not produced consistently; testing begins without defined scope, objectives, or exit criteria.',
+  'Test Monitoring & Control':'No formal tracking of test progress; status is communicated informally and deviations go unnoticed.',
+  'Test Design & Execution':'Test cases are not formally written or linked to requirements; execution is ad-hoc and results are not systematically recorded.',
+  'Test Environment Management':'No formal environment management; environments are shared, unstable, and not treated as an entry criterion.',
+  'Test Organisation':'No formal QA organisation or CoE; testing roles and accountability are undefined.',
+  'Test Training Programme':'No structured training or development programme for QA staff; learning is entirely on-the-job.',
+  'Test Lifecycle & Integration':'QA is involved only in late-stage testing (UAT); not integrated into requirements, design, or build phases.',
+  'Non-Functional Testing':'Performance, security, and accessibility testing is reactive or absent; not formally planned or executed.',
+  'Peer Reviews':'Test artifacts are not formally reviewed; documents are produced and used without independent review.',
+  'Test Measurement':'No formal KPIs or quality metrics defined; testing effectiveness is not measured.',
+  'Software Quality Evaluation':'No formal quality gates or release evaluation criteria; release decisions are subjective.',
+  'Advanced Peer Reviews':'No formal inspection techniques applied; reviews are informal and outcomes are not tracked.',
+  'Defect Prevention':'Defects are fixed individually with no root cause analysis or systematic prevention.',
+  'Test Process Optimisation':'No structured process improvement activity; testing processes remain unchanged regardless of outcome data.',
+  'Quality Control':'No statistical quality control or predictive modelling; quality outcomes cannot be forecast.'
+};
+
+function buildFitGap(scores){
+  const rows=[],seen=new Set();
+  LEVELS.forEach(lv=>lv.questions.forEach(q=>{
+    if(seen.has(q.pa)) return;seen.add(q.pa);
+    const s=state.assessment[q.id];
+    rows.push({pa:q.pa,level:lv.name.split('–')[1].trim(),score:s,
+      current:PA_CURRENT[q.pa]||'Current practices undocumented.',
+      target:s>=4?'Sustain, document, and scale as a centre of practice.':s>=3?'Standardise, measure, and enforce consistency across all projects.':'Establish formal processes, assign ownership, and build baseline capability.',
+      priority:s<=2?'High':s===3?'Medium':'Low'});
+  }));
+  return rows;
+}
+
+function buildRecs(scores){
+  const recs=[],f=state.flavor,a=state.acnFit,{lvlScores}=scores;
+  if(lvlScores.l3<3&&a.coeDesire!=='Already exists') recs.push({gap:'No Test CoE structure',action:'Establish CoE charter, operating model, governance framework, and service catalogue',offering:'Test CoE Setup & Advisory',type:'adv'});
+  if(lvlScores.l2<3||a.autoScale==='Yes'||a.autoScale==='Planned') recs.push({gap:'Low automation maturity',action:'Assess current automation landscape, build a scalable framework, and integrate into CI/CD pipeline',offering:'Intelligent Test Automation',type:'aug'});
+  if(lvlScores.l4<3) recs.push({gap:'No metrics or KPIs',action:'Define a quality KPI framework, implement real-time dashboards, and establish a governance cadence',offering:'Quality Engineering Analytics',type:'adv'});
+  if(lvlScores.l3<3.5||a.perfGap==='Yes'||a.perfGap==='Partially addressed') recs.push({gap:'Non-functional testing gaps',action:'Introduce performance, security, and accessibility engineering with defined SLAs and pipeline integration',offering:'Performance Engineering / SoFy',type:'aug'});
+  if(a.aiTools!=='No') recs.push({gap:'No AI testing adoption',action:'Pilot AI-driven test generation, self-healing automation, and intelligent test selection',offering:'AI-Powered Testing (myWizard / Testim)',type:'adv'});
+  if(a.taasCloud!=='No'||f.taasDesire==='Yes') recs.push({gap:'No TaaS or managed testing model',action:'Design and transition to a managed testing operating model with SLA-based delivery',offering:'Testing as a Service (TaaS)',type:'ms'});
+  if(lvlScores.l5<3) recs.push({gap:'Weak shift-left and prevention practices',action:'Embed QA in requirements and design; introduce BDD, causal analysis, and defect prevention boards',offering:'Agile QE Transformation',type:'aug'});
+  if(a.compliance==='Yes') recs.push({gap:'Compliance and regulatory testing',action:'Establish a compliance testing framework with audit-ready evidence, traceability, and reporting',offering:'Regulatory & Compliance QE',type:'aug'});
+  return recs;
+}
+
+function levelAnalysis(lv,score){
+  const s=score,strs=[],gaps=[],risks=[];
+  if(s>=4) strs.push('Practices are well-established, consistently applied, and represent a genuine organisational capability.');
+  if(s>=3) strs.push('Core foundations are in place and there is clear intent to formalise and improve.');
+  else strs.push('Some informal activity exists that can serve as a starting point for formalisation.');
+  if(s<2) gaps.push('Fundamental practices for this level are absent — immediate attention is required to establish baseline capability.');
+  if(s<3) gaps.push('Documentation, repeatability, and formal ownership need to be introduced before progress to the next level is possible.');
+  if(s<4) gaps.push('Consistency across teams and projects is missing — standards need to be defined and enforced organisation-wide.');
+  if(s<2) risks.push('Critical quality risk: defects are likely escaping to production at high rates with no systematic detection mechanism.');
+  else if(s<3) risks.push('Release predictability is low — the organisation cannot reliably forecast quality outcomes or catch critical defects before go-live.');
+  else if(s<4) risks.push('Without measurement, process improvement will be anecdotal and gains will not be sustained under delivery pressure.');
+  else risks.push('Risk is well-managed at this level — focus should be on sustaining capability and sharing practices across the wider organisation.');
+  return{strs,gaps,risks};
+}
+
+function generateReport(){
+  const missing=ACN_FIT.filter(q=>!state.acnFit[q.id]);
+  if(missing.length){alert(`Please answer: ${missing[0].label}`);return;}
+  state.step=4;renderProgress();
+  document.getElementById('wizard').style.display='none';
+  const rpt=document.getElementById('report');
+  rpt.style.display='block';
+  const scores=calcScores();
+  const narrative=buildNarrative(scores);
+  const misalign=buildMisalignments();
+  const fitGap=buildFitGap(scores);
+  const recs=buildRecs(scores);
+  const typeLabel={adv:'Advisory',aug:'Augmentation',ms:'Managed Service'};
+  const h1=recs.slice(0,2),h2=recs.slice(2,5),h3=recs.slice(5);
+
+  rpt.innerHTML=`
+  <div id="reportContent">
+  <div class="r-header">
+    <h2>TMMi Maturity Assessment Report <span class="level-pill-sm">Level ${scores.derived}</span></h2>
+    <p>Accenture Quality Engineering Practice</p>
+    <div class="r-meta">
+      <div class="r-meta-item"><span>Client </span><strong>${state.intake.client}</strong></div>
+      <div class="r-meta-item"><span>Industry </span><strong>${state.intake.industry}</strong></div>
+      <div class="r-meta-item"><span>Assessor </span><strong>${state.intake.assessor}</strong></div>
+      <div class="r-meta-item"><span>Date </span><strong>${state.intake.date}</strong></div>
+      <div class="r-meta-item"><span>Engagement </span><strong>${state.intake.engType}</strong></div>
+      <div class="r-meta-item"><span>Target Level </span><strong>${scores.target}</strong></div>
+    </div>
+    <div class="score-hero">
+      <div class="score-big">${scores.overall.toFixed(1)}</div>
+      <div class="score-info">
+        <h3>Overall TMMi Score → Level ${scores.derived}</h3>
+        <p>Target aspiration: Level ${scores.target} &nbsp;|&nbsp; Score range: 1.0 – 5.0</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-h">Executive Summary <span class="tag">Section 1</span></div>
+  <div class="narrative">${narrative}</div>
+  <div style="margin-bottom:12px">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:8px;font-weight:600">Top 3 Strengths</div>
+    ${scores.top3.map(q=>`<div style="display:flex;gap:8px;margin-bottom:5px;font-size:12px"><span style="color:var(--green);font-weight:600;min-width:20px">▲${q.score}</span><span style="color:var(--text)">${q.text}</span></div>`).join('')}
+  </div>
+  <div style="margin-bottom:20px">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:8px;font-weight:600">Top 3 Critical Gaps</div>
+    ${scores.gaps3.map(q=>`<div style="display:flex;gap:8px;margin-bottom:5px;font-size:12px"><span style="color:var(--red);font-weight:600;min-width:20px">▼${q.score}</span><span style="color:var(--text)">${q.text}</span></div>`).join('')}
+  </div>
+
+  <div class="section-h">Maturity Radar <span class="tag">Section 2</span></div>
+  <div class="radar-wrap"><canvas id="radarChart" style="max-height:340px"></canvas></div>
+
+  <div class="section-h">Level-by-Level Analysis <span class="tag">Section 3</span></div>
+  ${LEVELS.map(lv=>{
+    const sc=scores.lvlScores[lv.id];
+    const pct=((sc/5)*100).toFixed(0);
+    const{strs,gaps,risks}=levelAnalysis(lv,sc);
+    return`<div class="level-analysis-block">
+      <div class="la-header" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+        <span style="font-size:12px;font-weight:600;min-width:130px;color:var(--text)">${lv.name}</span>
+        <div class="la-score-bar"><div class="la-score-fill" style="width:${pct}%"></div></div>
+        <span class="la-score-val" style="color:${sc>=4?'var(--green)':sc>=3?'var(--amber)':'var(--red)'}">${sc.toFixed(1)}</span>
+      </div>
+      <div class="la-body" style="display:none">
+        ${strs.map(s=>`<div class="la-row"><span class="la-label str">Strength</span><span>${s}</span></div>`).join('')}
+        ${gaps.map(g=>`<div class="la-row"><span class="la-label gap">Gap</span><span>${g}</span></div>`).join('')}
+        ${risks.map(r=>`<div class="la-row"><span class="la-label risk">Risk</span><span>${r}</span></div>`).join('')}
+      </div>
+    </div>`}).join('')}
+
+  <div class="section-h">Operating Model Context <span class="tag">Section 4</span></div>
+  <div class="card">
+    ${FLAVOR_Q.map(q=>`<div class="flavor-row"><span class="flavor-flag">${state.flavor[q.id]||'–'}</span><span class="flavor-label">${q.label}</span></div>`).join('')}
+    ${misalign.length?`<div style="margin-top:16px"><div style="font-size:12px;font-weight:600;color:var(--amber);margin-bottom:8px">⚠ Misalignment Flags</div>${misalign.map(m=>`<div class="flavor-misalign">${m}</div>`).join('')}</div>`:'<div style="color:var(--green);font-size:12px;margin-top:12px">✓ No major operating model misalignments detected.</div>'}
+  </div>
+
+  <div class="section-h">Aspirational Vision – Level ${scores.target} <span class="tag">Section 5</span></div>
+  <div class="card"><div style="font-size:13px;color:var(--text2);line-height:1.85">
+    At Level ${scores.target}, <strong style="color:var(--text)">${state.intake.client}</strong> would operate with a unified, metrics-driven QA organisation where testing is fully integrated across the SDLC, automation coverage exceeds 70%, and quality outcomes are predicted rather than discovered. A formal Test CoE would govern standards, tooling, and talent development — supported by a continuous improvement culture rooted in data-driven retrospectives and causal analysis. Non-functional testing (performance, security, accessibility) would be embedded in sprint cadences rather than treated as a pre-go-live event. AI-assisted test generation would reduce manual test authoring effort by 40–60%, and real-time quality dashboards would be consumed by both delivery teams and senior leadership for decision-making.
+  </div></div>
+
+  <div class="section-h">Fit-Gap Analysis <span class="tag">Section 6</span></div>
+  <table class="fit-table">
+    <thead><tr><th>Process Area</th><th>Level</th><th>Score</th><th>Current State</th><th>Target State</th><th>Priority</th></tr></thead>
+    <tbody>${fitGap.map(r=>`<tr>
+      <td><strong>${r.pa}</strong></td><td style="color:var(--text2);white-space:nowrap">${r.level}</td>
+      <td style="font-weight:600;color:${r.score>=4?'var(--green)':r.score>=3?'var(--amber)':'var(--red)'}">${r.score}</td>
+      <td style="color:var(--text2)">${r.current}</td><td>${r.target}</td>
+      <td><span class="priority-badge ${r.priority==='High'?'ph':r.priority==='Medium'?'pm':'pl'}">${r.priority}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>
+
+  <div class="section-h">Recommended Next Steps &amp; Accenture Offerings <span class="tag">Section 7</span></div>
+  <table class="acn-table">
+    <thead><tr><th>Gap Area</th><th>Recommended Action</th><th>Accenture Offering</th><th>Type</th></tr></thead>
+    <tbody>${recs.map(r=>`<tr>
+      <td><strong>${r.gap}</strong></td><td style="color:var(--text2)">${r.action}</td>
+      <td>${r.offering}</td>
+      <td><span class="offer-type ot-${r.type}">${typeLabel[r.type]}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>
+
+  <div class="section-h">Transformation Roadmap <span class="tag">Section 8</span></div>
+  <div class="roadmap-grid">
+    <div class="rm-col"><h4>Horizon 1 — 0 to 3 months</h4>${h1.length?h1.map(r=>`<div class="rm-item"><strong>${r.offering}</strong><br/>${r.action}</div>`).join(''):'<div class="rm-item" style="color:var(--text3)">No immediate actions identified.</div>'}</div>
+    <div class="rm-col"><h4>Horizon 2 — 3 to 9 months</h4>${h2.length?h2.map(r=>`<div class="rm-item"><strong>${r.offering}</strong><br/>${r.action}</div>`).join(''):'<div class="rm-item" style="color:var(--text3)">No medium-term actions identified.</div>'}</div>
+    <div class="rm-col"><h4>Horizon 3 — 9 to 18 months</h4>${h3.length?h3.map(r=>`<div class="rm-item"><strong>${r.offering}</strong><br/>${r.action}</div>`).join(''):'<div class="rm-item" style="color:var(--text3)">No long-term actions identified.</div>'}</div>
+  </div>
+  </div>
+
+  <div class="export-bar">
+    <button class="btn btn-ghost" onclick="document.getElementById('wizard').style.display='';document.getElementById('report').style.display='none';state.step=3;renderProgress();renderAcnFit()">← Edit</button>
+    <span id="pdf-status"></span>
+    <button class="btn btn-primary" id="pdfBtn" onclick="exportPDF()">Export PDF</button>
+  </div>`;
+
+  setTimeout(()=>{
+    const ctx=document.getElementById('radarChart');
+    if(!ctx) return;
+    new Chart(ctx,{
+      type:'radar',
+      data:{
+        labels:['L1 Initial','L2 Managed','L3 Defined','L4 Measured','L5 Optimising'],
+        datasets:[
+          {label:'Current',data:LEVELS.map(lv=>scores.lvlScores[lv.id]),backgroundColor:'rgba(161,0,255,0.15)',borderColor:'#A100FF',pointBackgroundColor:'#A100FF',pointRadius:5,borderWidth:2},
+          {label:'Target',data:LEVELS.map(lv=>Math.min(5,scores.lvlScores[lv.id]+1.5)),backgroundColor:'rgba(0,229,160,0.08)',borderColor:'#00e5a0',pointBackgroundColor:'#00e5a0',pointRadius:4,borderWidth:1.5,borderDash:[4,4]}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        scales:{r:{min:0,max:5,ticks:{stepSize:1,color:'#6060a0',backdropColor:'transparent',font:{size:10}},grid:{color:'rgba(80,80,140,0.3)'},pointLabels:{color:'#a0a0c8',font:{size:11}},angleLines:{color:'rgba(80,80,140,0.3)'}}},
+        plugins:{legend:{labels:{color:'#a0a0c8',font:{size:11},boxWidth:12}}}}
+    });
+    document.querySelectorAll('.la-body').forEach((b,i)=>{if(i===0)b.style.display='block';});
+  },100);
+}
+
+async function exportPDF(){
+  const btn=document.getElementById('pdfBtn');
+  const status=document.getElementById('pdf-status');
+  btn.disabled=true;btn.textContent='Generating…';
+  status.style.display='inline';status.textContent='Expanding sections…';
+  document.querySelectorAll('.la-body').forEach(b=>b.style.display='block');
+  await new Promise(r=>setTimeout(r,200));
+  status.textContent='Capturing report…';
+  const content=document.getElementById('reportContent');
+  try{
+    const canvas=await html2canvas(content,{scale:1.5,useCORS:true,backgroundColor:'#0d0d1a',logging:false,windowWidth:900});
+    status.textContent='Building PDF…';
+    const{jsPDF}=window.jspdf;
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const pageW=pdf.internal.pageSize.getWidth();
+    const pageH=pdf.internal.pageSize.getHeight();
+    const margin=10;
+    const imgW=pageW-(margin*2);
+    const imgH=(canvas.height/canvas.width)*imgW;
+    const pageContentH=pageH-(margin*2);
+    const canvasPageH=(canvas.height/imgH)*pageContentH;
+    let remaining=imgH,srcY=0,first=true;
+    while(remaining>0){
+      if(!first) pdf.addPage();
+      const sliceCanvasH=Math.min(canvasPageH,canvas.height-srcY);
+      const tmp=document.createElement('canvas');
+      tmp.width=canvas.width;tmp.height=sliceCanvasH;
+      tmp.getContext('2d').drawImage(canvas,0,srcY,canvas.width,sliceCanvasH,0,0,canvas.width,sliceCanvasH);
+      const sliceImgH=(sliceCanvasH/canvas.width)*imgW;
+      pdf.addImage(tmp.toDataURL('image/jpeg',0.92),'JPEG',margin,margin,imgW,sliceImgH);
+      remaining-=pageContentH;srcY+=sliceCanvasH;first=false;
+    }
+    pdf.save(`TMMi_Assessment_${(state.intake.client||'Report').replace(/\s+/g,'_')}_${state.intake.date||'2026'}.pdf`);
+    status.textContent='Downloaded!';
+    setTimeout(()=>{status.style.display='none';},2500);
+  }catch(e){status.textContent='Error: '+e.message;console.error(e);}
+  btn.disabled=false;btn.textContent='Export PDF';
+}
+
+renderProgress();
+renderIntake();
+</script>
+</body>
+</html>
